@@ -1,22 +1,34 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Jersey Genie API — spin-to-claim micro-site for FIFA World Cup 2026
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: session
+    description: Session management
+  - name: user
+    description: User state and registration
+  - name: spin
+    description: Spin engine
+  - name: claim
+    description: Claim pipeline
+  - name: store
+    description: Cabinet / Loop 2 store
+  - name: admin
+    description: Admin dashboard
+  - name: logs
+    description: Log streaming
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +36,1304 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /session/init:
+    post:
+      operationId: initSession
+      tags: [session]
+      summary: Initialise a session
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInitInput"
+      responses:
+        "200":
+          description: Session initialised
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionInitResponse"
+
+  /user/state:
+    get:
+      operationId: getUserState
+      tags: [user]
+      summary: Get current user/session state
+      responses:
+        "200":
+          description: User state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserState"
+
+  /user/register:
+    post:
+      operationId: registerUser
+      tags: [user]
+      summary: Register user email post-claim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegistrationInput"
+      responses:
+        "200":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserRegistrationResponse"
+
+  /spin:
+    post:
+      operationId: createSpin
+      tags: [spin]
+      summary: Trigger a spin — returns participant and price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpinInput"
+      responses:
+        "200":
+          description: Spin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpinResult"
+
+  /spin/{spinId}:
+    patch:
+      operationId: updateSpin
+      tags: [spin]
+      summary: Update spin outcome (e.g. mark as RESPUN)
+      parameters:
+        - name: spinId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpinUpdate"
+      responses:
+        "200":
+          description: Spin updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpinEvent"
+
+  /claim/initiate:
+    post:
+      operationId: initiateClaim
+      tags: [claim]
+      summary: Initiate a claim after spin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimInitiateInput"
+      responses:
+        "200":
+          description: Claim initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimInitiateResponse"
+
+  /claim/{claimId}:
+    get:
+      operationId: getClaim
+      tags: [claim]
+      summary: Get claim detail
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimDetail"
+
+  /payment/webhook:
+    post:
+      operationId: paymentWebhook
+      tags: [claim]
+      summary: Payment portal webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentWebhookInput"
+      responses:
+        "200":
+          description: Webhook processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookAck"
+
+  /store/status:
+    get:
+      operationId: getStoreStatus
+      tags: [store]
+      summary: Check if the cabinet store is unlocked
+      responses:
+        "200":
+          description: Store status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreStatus"
+
+  /store/inventory:
+    get:
+      operationId: getStoreInventory
+      tags: [store]
+      summary: Get cabinet inventory (Loop 2 only)
+      responses:
+        "200":
+          description: Store inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreInventory"
+
+  /store/acquire:
+    post:
+      operationId: acquireStoreItem
+      tags: [store]
+      summary: Acquire an inventory item via XP spend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcquireItemInput"
+      responses:
+        "200":
+          description: Item acquired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XpTransactionResult"
+
+  /store/upgrade:
+    post:
+      operationId: purchaseUpgrade
+      tags: [store]
+      summary: Purchase an upgrade trait via XP spend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpgradeInput"
+      responses:
+        "200":
+          description: Upgrade purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpgradeResult"
+
+  /logs:
+    get:
+      operationId: getLogs
+      tags: [logs]
+      summary: Query historical logs
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [INFO, WARN, ERROR, CRITICAL]
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: module
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+  /admin/status:
+    get:
+      operationId: getAdminStatus
+      tags: [admin]
+      summary: System status overview
+      responses:
+        "200":
+          description: Admin status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatus"
+
+  /admin/weights:
+    get:
+      operationId: getWeights
+      tags: [admin]
+      summary: View all participant weights
+      responses:
+        "200":
+          description: Participant weights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParticipantWeight"
+
+  /admin/weights/{participantId}:
+    patch:
+      operationId: updateWeight
+      tags: [admin]
+      summary: Update participant weight
+      parameters:
+        - name: participantId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WeightUpdate"
+      responses:
+        "200":
+          description: Weight updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParticipantWeight"
+
+  /admin/phase/transition:
+    post:
+      operationId: transitionPhase
+      tags: [admin]
+      summary: Trigger a tournament phase transition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhaseTransitionInput"
+      responses:
+        "200":
+          description: Phase transitioned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentState"
+
+  /admin/spike-events:
+    get:
+      operationId: getSpikeEvents
+      tags: [admin]
+      summary: List all spike events
+      responses:
+        "200":
+          description: Spike events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpikeEvent"
+    post:
+      operationId: createSpikeEvent
+      tags: [admin]
+      summary: Create a new spike event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpikeEventInput"
+      responses:
+        "201":
+          description: Spike event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpikeEvent"
+
+  /admin/spike-events/{eventId}:
+    patch:
+      operationId: updateSpikeEvent
+      tags: [admin]
+      summary: Edit a spike event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpikeEventUpdate"
+      responses:
+        "200":
+          description: Spike event updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpikeEvent"
+    delete:
+      operationId: deleteSpikeEvent
+      tags: [admin]
+      summary: Delete a spike event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteAck"
+
+  /admin/xp/config:
+    get:
+      operationId: getXpConfig
+      tags: [admin]
+      summary: Get XP configuration
+      responses:
+        "200":
+          description: XP config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XpConfig"
+    patch:
+      operationId: updateXpConfig
+      tags: [admin]
+      summary: Update XP configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/XpConfigUpdate"
+      responses:
+        "200":
+          description: XP config updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XpConfig"
+
+  /admin/xp/correction:
+    post:
+      operationId: issueXpCorrection
+      tags: [admin]
+      summary: Issue an XP correction to a user or all users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/XpCorrectionInput"
+      responses:
+        "200":
+          description: Correction applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/XpCorrectionResult"
+
+  /admin/inventory:
+    get:
+      operationId: getAdminInventory
+      tags: [admin]
+      summary: View full inventory
+      responses:
+        "200":
+          description: Inventory
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /admin/inventory/{itemId}:
+    patch:
+      operationId: updateInventoryItem
+      tags: [admin]
+      summary: Update inventory item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryItemUpdate"
+      responses:
+        "200":
+          description: Inventory updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+
+  /admin/refunds:
+    get:
+      operationId: getRefunds
+      tags: [admin]
+      summary: View all refund-eligible claims
+      responses:
+        "200":
+          description: Refund claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Claim"
+    post:
+      operationId: bulkRefund
+      tags: [admin]
+      summary: Trigger bulk refunds for all eligible claims
+      responses:
+        "200":
+          description: Bulk refund triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkRefundResult"
+
+  /admin/refunds/{claimId}:
+    post:
+      operationId: refundClaim
+      tags: [admin]
+      summary: Trigger individual refund for a claim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Refund triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Claim"
+
+  /admin/users:
+    get:
+      operationId: lookupUser
+      tags: [admin]
+      summary: Look up user by email
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{userId}/claims:
+    get:
+      operationId: getUserClaims
+      tags: [admin]
+      summary: Get all claims for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Claim"
+
+  /admin/users/{userId}/xp:
+    get:
+      operationId: getUserXp
+      tags: [admin]
+      summary: Get XP balance and transaction log for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User XP data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserXpDetail"
+
+  /participants:
+    get:
+      operationId: getParticipants
+      tags: [session]
+      summary: Get all active participants
+      responses:
+        "200":
+          description: Participants list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Participant"
+
+  /tournament/state:
+    get:
+      operationId: getTournamentState
+      tags: [session]
+      summary: Get current tournament state
+      responses:
+        "200":
+          description: Tournament state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentState"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    SessionInitInput:
+      type: object
+      properties:
+        referral_source:
+          type: ["string", "null"]
+
+    SessionInitResponse:
+      type: object
+      required: [session_id, xp_balance, tournament_state, active_participants, price_bands, spike_events]
+      properties:
+        session_id:
+          type: string
+        xp_balance:
+          type: integer
+        tournament_state:
+          $ref: "#/components/schemas/TournamentState"
+        active_participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Participant"
+        price_bands:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceBand"
+        spike_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpikeEvent"
+
+    UserState:
+      type: object
+      required: [xp_balance, claimed_items, tournament_state, spike_events]
+      properties:
+        xp_balance:
+          type: integer
+        claimed_items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Claim"
+        prediction:
+          type: ["string", "null"]
+        spike_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpikeEvent"
+        tournament_state:
+          $ref: "#/components/schemas/TournamentState"
+
+    UserRegistrationInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    UserRegistrationResponse:
+      type: object
+      required: [user_id, xp_balance]
+      properties:
+        user_id:
+          type: string
+        xp_balance:
+          type: integer
+
+    SpinInput:
+      type: object
+      required: [timestamp]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+
+    SpinResult:
+      type: object
+      required: [spin_id, participant, price, price_band, multiplier_applied, xp_earned, session_xp_balance]
+      properties:
+        spin_id:
+          type: string
+        participant:
+          $ref: "#/components/schemas/Participant"
+        price:
+          type: integer
+        price_band:
+          type: string
+        multiplier_applied:
+          type: number
+        xp_earned:
+          type: integer
+        session_xp_balance:
+          type: integer
+
+    SpinUpdate:
+      type: object
+      required: [outcome]
+      properties:
+        outcome:
+          type: string
+          enum: [CLAIMED, RESPUN]
+
+    SpinEvent:
+      type: object
+      required: [id, session_id, timestamp, participant_id, price, price_band, phase, multiplier_applied, outcome]
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        user_id:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
+        participant_id:
+          type: string
+        price:
+          type: integer
+        price_band:
+          type: string
+        phase:
+          type: string
+        multiplier_applied:
+          type: number
+        outcome:
+          type: string
+          enum: [CLAIMED, RESPUN]
+
+    ClaimInitiateInput:
+      type: object
+      required: [spin_id, participant_id, price, set_as_prediction]
+      properties:
+        spin_id:
+          type: string
+        participant_id:
+          type: string
+        price:
+          type: integer
+        set_as_prediction:
+          type: boolean
+
+    ClaimInitiateResponse:
+      type: object
+      required: [inventory_available]
+      properties:
+        claim_id:
+          type: ["string", "null"]
+        inventory_available:
+          type: boolean
+        payment_details:
+          $ref: "#/components/schemas/PaymentDetails"
+
+    PaymentDetails:
+      type: object
+      required: [amount, currency, reference]
+      properties:
+        amount:
+          type: integer
+        currency:
+          type: string
+        reference:
+          type: string
+
+    ClaimDetail:
+      type: object
+      required: [claim, participant, payment_status, prediction_active, refund_eligible]
+      properties:
+        claim:
+          $ref: "#/components/schemas/Claim"
+        participant:
+          $ref: "#/components/schemas/Participant"
+        payment_status:
+          type: string
+        prediction_active:
+          type: boolean
+        refund_eligible:
+          type: boolean
+
+    PaymentWebhookInput:
+      type: object
+      required: [payment_ref, claim_id, status]
+      properties:
+        payment_ref:
+          type: string
+        claim_id:
+          type: string
+        status:
+          type: string
+          enum: [PAID, FAILED]
+
+    WebhookAck:
+      type: object
+      required: [received]
+      properties:
+        received:
+          type: boolean
+
+    StoreStatus:
+      type: object
+      required: [unlocked, xp_balance]
+      properties:
+        unlocked:
+          type: boolean
+        xp_balance:
+          type: integer
+
+    StoreInventory:
+      type: object
+      required: [vintage_items, upgrade_traits, user_xp]
+      properties:
+        vintage_items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        upgrade_traits:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpgradeTrait"
+        user_xp:
+          type: integer
+
+    AcquireItemInput:
+      type: object
+      required: [item_id, user_id]
+      properties:
+        item_id:
+          type: string
+        user_id:
+          type: string
+
+    XpTransactionResult:
+      type: object
+      required: [success, new_xp_balance, xp_transaction_id]
+      properties:
+        success:
+          type: boolean
+        new_xp_balance:
+          type: integer
+        xp_transaction_id:
+          type: string
+
+    UpgradeInput:
+      type: object
+      required: [trait_id, user_id]
+      properties:
+        trait_id:
+          type: string
+        user_id:
+          type: string
+
+    UpgradeResult:
+      type: object
+      required: [success, new_xp_balance]
+      properties:
+        success:
+          type: boolean
+        new_xp_balance:
+          type: integer
+        weight_adjustments:
+          type: object
+          additionalProperties: true
+
+    LogEntry:
+      type: object
+      required: [id, timestamp, severity, module, message]
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        severity:
+          type: string
+          enum: [INFO, WARN, ERROR, CRITICAL]
+        module:
+          type: string
+        message:
+          type: string
+        stack:
+          type: ["string", "null"]
+        user_id:
+          type: ["string", "null"]
+        request_id:
+          type: ["string", "null"]
+
+    AdminStatus:
+      type: object
+      required: [live_session_count, total_spins, total_claims, tournament_state, last_log_entry]
+      properties:
+        live_session_count:
+          type: integer
+        total_spins:
+          type: integer
+        total_claims:
+          type: integer
+        pending_claims:
+          type: integer
+        paid_claims:
+          type: integer
+        fulfilled_claims:
+          type: integer
+        tournament_state:
+          $ref: "#/components/schemas/TournamentState"
+        last_log_entry:
+          $ref: "#/components/schemas/LogEntry"
+        payment_portal_status:
+          type: string
+
+    ParticipantWeight:
+      type: object
+      required: [participant_id, name, baseline_weight, current_multiplier, band, status]
+      properties:
+        participant_id:
+          type: string
+        name:
+          type: string
+        baseline_weight:
+          type: number
+        current_multiplier:
+          type: number
+        band:
+          type: integer
+        status:
+          type: string
+
+    WeightUpdate:
+      type: object
+      properties:
+        baseline_weight:
+          type: ["number", "null"]
+        current_multiplier:
+          type: ["number", "null"]
+
+    PhaseTransitionInput:
+      type: object
+      required: [new_phase, eliminated_participant_ids, confirmed]
+      properties:
+        new_phase:
+          type: string
+          enum: [PRE_TOURNAMENT, GROUP_STAGE, ROUND_OF_32, ROUND_OF_16, QUARTER_FINALS, SEMI_FINALS, THIRD_PLACE, FINAL, CONCLUDED]
+        eliminated_participant_ids:
+          type: array
+          items:
+            type: string
+        confirmed:
+          type: boolean
+
+    XpConfig:
+      type: object
+      required: [xp_per_spin, conversion_rate]
+      properties:
+        xp_per_spin:
+          type: integer
+        conversion_rate:
+          type: ["number", "null"]
+
+    XpConfigUpdate:
+      type: object
+      properties:
+        xp_per_spin:
+          type: ["integer", "null"]
+        conversion_rate:
+          type: ["number", "null"]
+
+    XpCorrectionInput:
+      type: object
+      required: [scope, multiplier, note]
+      properties:
+        scope:
+          type: string
+          enum: [USER, ALL]
+        user_id:
+          type: ["string", "null"]
+        multiplier:
+          type: number
+        note:
+          type: string
+
+    XpCorrectionResult:
+      type: object
+      required: [affected_users, note]
+      properties:
+        affected_users:
+          type: integer
+        note:
+          type: string
+
+    InventoryItemUpdate:
+      type: object
+      properties:
+        quantity:
+          type: ["integer", "null"]
+        flag_out_of_stock:
+          type: ["boolean", "null"]
+
+    BulkRefundResult:
+      type: object
+      required: [triggered_count]
+      properties:
+        triggered_count:
+          type: integer
+
+    UserXpDetail:
+      type: object
+      required: [user_id, xp_balance, xp_total_earned, transactions]
+      properties:
+        user_id:
+          type: string
+        xp_balance:
+          type: integer
+        xp_total_earned:
+          type: integer
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/XpTransaction"
+
+    DeleteAck:
+      type: object
+      required: [deleted]
+      properties:
+        deleted:
+          type: boolean
+
+    Participant:
+      type: object
+      required: [id, name, flag_asset, kit_image, confederation, world_cups_won, tournament_appearances, band, baseline_weight, current_multiplier, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        flag_asset:
+          type: string
+        kit_image:
+          type: string
+        confederation:
+          type: string
+        world_cups_won:
+          type: integer
+        tournament_appearances:
+          type: integer
+        band:
+          type: integer
+        baseline_weight:
+          type: number
+        current_multiplier:
+          type: number
+        status:
+          type: string
+          enum: [ACTIVE, ELIMINATED]
+        eliminated_at:
+          type: ["string", "null"]
+        group:
+          type: string
+
+    PriceBand:
+      type: object
+      required: [id, label, min, max, rounding, active]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        min:
+          type: integer
+        max:
+          type: integer
+        rounding:
+          type: integer
+        active:
+          type: boolean
+
+    SpikeEvent:
+      type: object
+      required: [id, match_id, team_a, team_b, kickoff, status, narrative, display_from, display_until]
+      properties:
+        id:
+          type: string
+        match_id:
+          type: string
+        team_a:
+          type: string
+        team_b:
+          type: string
+        kickoff:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [UPCOMING, LIVE, CONCLUDED]
+        narrative:
+          type: string
+        display_from:
+          type: string
+          format: date-time
+        display_until:
+          type: string
+          format: date-time
+
+    SpikeEventInput:
+      type: object
+      required: [match_id, team_a, team_b, kickoff, narrative, display_from, display_until]
+      properties:
+        match_id:
+          type: string
+        team_a:
+          type: string
+        team_b:
+          type: string
+        kickoff:
+          type: string
+          format: date-time
+        narrative:
+          type: string
+        display_from:
+          type: string
+          format: date-time
+        display_until:
+          type: string
+          format: date-time
+
+    SpikeEventUpdate:
+      type: object
+      properties:
+        narrative:
+          type: ["string", "null"]
+        status:
+          type: ["string", "null"]
+        display_from:
+          type: ["string", "null"]
+        display_until:
+          type: ["string", "null"]
+
+    TournamentState:
+      type: object
+      required: [current_phase, active_bands, participants_remaining, last_updated, data_source, phase_locked]
+      properties:
+        current_phase:
+          type: string
+          enum: [PRE_TOURNAMENT, GROUP_STAGE, ROUND_OF_32, ROUND_OF_16, QUARTER_FINALS, SEMI_FINALS, THIRD_PLACE, FINAL, CONCLUDED]
+        active_bands:
+          type: integer
+        participants_remaining:
+          type: integer
+        last_updated:
+          type: string
+          format: date-time
+        data_source:
+          type: string
+        phase_locked:
+          type: boolean
+
+    InventoryItem:
+      type: object
+      required: [id, participant_id, size, quantity, reserved, fulfilled, available, last_updated]
+      properties:
+        id:
+          type: string
+        participant_id:
+          type: string
+        size:
+          type: string
+          enum: [S, M, L, XL, XXL]
+        quantity:
+          type: integer
+        reserved:
+          type: integer
+        fulfilled:
+          type: integer
+        available:
+          type: integer
+        last_updated:
+          type: string
+          format: date-time
+        updated_by:
+          type: ["string", "null"]
+
+    UpgradeTrait:
+      type: object
+      required: [id, name, description, xp_cost, weighting_impact]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        xp_cost:
+          type: integer
+        region_association:
+          type: ["string", "null"]
+        weighting_impact:
+          type: string
+
+    Claim:
+      type: object
+      required: [id, user_id, spin_event_id, participant_id, price, payment_status, prediction_active, refund_eligible, refund_issued, created_at, fulfilled]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        spin_event_id:
+          type: string
+        participant_id:
+          type: string
+        price:
+          type: integer
+        payment_status:
+          type: string
+          enum: [PENDING, PAID, FAILED, REFUNDED]
+        payment_ref:
+          type: ["string", "null"]
+        prediction_active:
+          type: boolean
+        refund_eligible:
+          type: boolean
+        refund_issued:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        fulfilled:
+          type: boolean
+        fulfilled_at:
+          type: ["string", "null"]
+
+    User:
+      type: object
+      required: [id, email, channel, created_at, xp_balance, xp_total_earned, xp_multiplier]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        channel:
+          type: string
+          enum: [GENERAL, ADMIN]
+        created_at:
+          type: string
+          format: date-time
+        xp_balance:
+          type: integer
+        xp_total_earned:
+          type: integer
+        xp_multiplier:
+          type: number
+        prediction:
+          type: ["string", "null"]
+
+    XpTransaction:
+      type: object
+      required: [id, user_id, type, amount, source, timestamp]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        type:
+          type: string
+          enum: [EARN, SPEND, CORRECTION]
+        amount:
+          type: integer
+        source:
+          type: string
+          enum: [SPIN, CLAIM, ADMIN_CORRECTION]
+        reference_id:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
+        note:
+          type: ["string", "null"]

@@ -1,0 +1,86 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-void: #0A0A0A;
+  --color-concrete: #1C1C1C;
+  --color-pitch: #111D13;
+  --color-forest: #1A4A2E;
+  --color-gold: #C9A84C;
+  --color-ash: #4A4A4A;
+  --color-bone: #E8E4DC;
+  --color-flare: #F5F0E8;
+
+  --color-background: var(--color-void);
+  --color-foreground: var(--color-bone);
+  --color-border: var(--color-ash);
+
+  --font-bebas: "Bebas Neue", sans-serif;
+  --font-grotesk: "Space Grotesk", sans-serif;
+  --font-mono: "Space Mono", monospace;
+}
+
+:root, .dark {
+  --void: #0A0A0A;
+  --concrete: #1C1C1C;
+  --pitch: #111D13;
+  --forest: #1A4A2E;
+  --gold: #C9A84C;
+  --ash: #4A4A4A;
+  --bone: #E8E4DC;
+  --flare: #F5F0E8;
+
+  --background: var(--void);
+  --foreground: var(--bone);
+  --border: var(--ash);
+  --input: var(--concrete);
+  --ring: var(--forest);
+  
+  --primary: var(--forest);
+  --primary-foreground: var(--flare);
+  
+  --secondary: var(--concrete);
+  --secondary-foreground: var(--bone);
+  
+  --destructive: #8B0000;
+  --destructive-foreground: var(--flare);
+  
+  --muted: var(--concrete);
+  --muted-foreground: var(--ash);
+
+  --accent: var(--gold);
+  --accent-foreground: var(--void);
+
+  --card: var(--concrete);
+  --card-foreground: var(--bone);
+  --card-border: var(--ash);
+  
+  --popover: var(--concrete);
+  --popover-foreground: var(--bone);
+  --popover-border: var(--ash);
+  
+  --sidebar: var(--concrete);
+  --sidebar-foreground: var(--bone);
+  --sidebar-border: var(--ash);
+  --sidebar-primary: var(--forest);
+  --sidebar-primary-foreground: var(--flare);
+  --sidebar-accent: var(--gold);
+  --sidebar-accent-foreground: var(--void);
+  --sidebar-ring: var(--forest);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-grotesk antialiased bg-background text-foreground overflow-hidden selection:bg-gold selection:text-void;
+  }
+}
