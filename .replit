@@ -33,3 +33,11 @@ externalPort = 3000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+ADMIN_KEY = "jg-admin-2026"
+ADMIN_EMAIL = "admin@jerseygenie.co.za"
+ADMIN_PASSWORD = "Changeme@2026!"
+VITE_ADMIN_KEY = "jg-admin-2026"

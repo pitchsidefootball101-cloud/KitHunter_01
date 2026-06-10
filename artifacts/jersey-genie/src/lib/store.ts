@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { SpinResult, Claim } from "@workspace/api-client-react";
 
-type Position = "tunnel" | "kitroom" | "cabinet";
+type Position = "tunnel" | "kitroom" | "locker";
 type Overlay = "payment" | "jersey-detail" | "spike" | "email" | null;
 
 interface AppState {

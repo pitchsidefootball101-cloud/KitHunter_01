@@ -168,11 +168,11 @@ export function KitRoom() {
         <button 
           onClick={() => {
             setCurrentSpin(null);
-            setPosition("cabinet");
+            setPosition("locker");
           }}
           className="font-bebas text-lg text-gold hover:text-flare transition-colors tracking-widest"
         >
-          STORE →
+          LOCKER →
         </button>
       </div>
     </div>

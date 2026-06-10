@@ -3,6 +3,7 @@ import { useAppStore } from "../lib/store";
 import { useGetUserState } from "@workspace/api-client-react";
 import { formatXp } from "../lib/utils";
 import { Bell } from "lucide-react";
+import { PersistentNav } from "./PersistentNav";
 
 export function Tunnel() {
   const { sessionId, sessionXp, setPosition, setOverlay, setSelectedClaimId } = useAppStore();
@@ -16,9 +17,15 @@ export function Tunnel() {
     <div className="w-full h-full flex flex-col relative text-bone">
       {/* Header */}
       <header className="h-[56px] flex items-center justify-between px-4 z-10 shrink-0">
+        {/* Left: XP */}
         <div className="font-mono text-lg text-gold font-bold flex items-center gap-2 tracking-tight">
           ◆ {formatXp(sessionXp)}
         </div>
+
+        {/* Centre: nav icons */}
+        <PersistentNav />
+
+        {/* Right: spike bell */}
         <button 
           onClick={() => activeSpike && setOverlay("spike")}
           className={`p-2 rounded-full transition-colors ${activeSpike ? 'text-forest animate-pulse bg-forest/20' : 'text-ash'}`}
@@ -38,7 +45,7 @@ export function Tunnel() {
                 EMPTY SLOT
               </div>
             ) : (
-              claimedItems.map((claim, idx) => (
+              claimedItems.map((claim) => (
                 <button
                   key={claim.id}
                   onClick={() => {
@@ -71,7 +78,6 @@ export function Tunnel() {
             onClick={() => setPosition("kitroom")}
             className="w-48 h-64 border-2 border-flare/20 bg-pitch/40 shadow-[0_0_50px_rgba(26,74,46,0.3)] flex items-center justify-center group overflow-hidden relative cursor-pointer"
           >
-            {/* Ambient light bleed */}
             <div className="absolute inset-0 bg-gradient-to-t from-forest/40 to-transparent opacity-50 group-hover:opacity-100 transition-opacity duration-700" />
             <div className="text-flare font-bebas text-2xl tracking-widest relative z-10 group-hover:scale-110 transition-transform duration-500">
               ENTER KIT ROOM

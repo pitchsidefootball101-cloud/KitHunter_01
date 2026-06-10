@@ -3,7 +3,7 @@ import { useInitSession, useGetUserState } from "@workspace/api-client-react";
 import { useAppStore } from "../lib/store";
 import { Tunnel } from "../components/Tunnel";
 import { KitRoom } from "../components/KitRoom";
-import { Cabinet } from "../components/Cabinet";
+import { Locker } from "../components/Locker";
 import { PaymentOverlay } from "../components/overlays/PaymentOverlay";
 import { JerseyDetailOverlay } from "../components/overlays/JerseyDetailOverlay";
 import { SpikePeriodOverlay } from "../components/overlays/SpikePeriodOverlay";
@@ -22,7 +22,7 @@ export function GameContainer() {
   const initSessionRef = useRef(initSession);
   initSessionRef.current = initSession;
 
-  const { data: userState, isSuccess: isUserLoaded } = useGetUserState({
+  const { data: userState } = useGetUserState({
     query: { enabled: !!sessionId } as any
   });
 
@@ -45,7 +45,11 @@ export function GameContainer() {
   }, [userState, setSessionXp]);
 
   if (!sessionId) {
-    return <div className="h-[100dvh] w-[390px] mx-auto bg-void flex items-center justify-center font-bebas text-bone text-2xl tracking-widest animate-pulse">LOADING...</div>;
+    return (
+      <div className="h-[100dvh] w-[390px] mx-auto bg-void flex items-center justify-center font-bebas text-bone text-2xl tracking-widest animate-pulse">
+        LOADING...
+      </div>
+    );
   }
 
   return (
@@ -54,9 +58,9 @@ export function GameContainer() {
         {currentPosition === "tunnel" && (
           <motion.div 
             key="tunnel"
-            initial={{ opacity: 0, scale: 0.9, z: -100 }}
-            animate={{ opacity: 1, scale: 1, z: 0 }}
-            exit={{ opacity: 0, scale: 1.1, z: 100 }}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0"
           >
@@ -66,25 +70,25 @@ export function GameContainer() {
         {currentPosition === "kitroom" && (
           <motion.div 
             key="kitroom"
-            initial={{ opacity: 0, scale: 0.8, z: -200 }}
-            animate={{ opacity: 1, scale: 1, z: 0 }}
-            exit={{ opacity: 0, scale: 1.1, z: 100 }}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0"
           >
             <KitRoom />
           </motion.div>
         )}
-        {currentPosition === "cabinet" && (
+        {currentPosition === "locker" && (
           <motion.div 
-            key="cabinet"
+            key="locker"
             initial={{ opacity: 0, x: "100%" }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: "-100%" }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0"
           >
-            <Cabinet />
+            <Locker />
           </motion.div>
         )}
       </AnimatePresence>
