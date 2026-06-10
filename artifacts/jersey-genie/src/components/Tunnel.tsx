@@ -1,42 +1,23 @@
 import { motion } from "framer-motion";
 import { useAppStore } from "../lib/store";
 import { useGetUserState } from "@workspace/api-client-react";
-import { formatXp } from "../lib/utils";
-import { Bell } from "lucide-react";
-import { PersistentNav } from "./PersistentNav";
+import { HeaderBar } from "./HeaderBar";
 
 export function Tunnel() {
-  const { sessionId, sessionXp, setPosition, setOverlay, setSelectedClaimId } = useAppStore();
-  const { data: userState } = useGetUserState({ query: { enabled: !!sessionId } as any });
+  const { sessionId, setPosition, setOverlay, setSelectedClaimId } = useAppStore();
+  const { data: userState } = useGetUserState({
+    query: { enabled: !!sessionId } as any,
+  });
 
   const claimedItems = userState?.claimed_items || [];
-  const spikeEvents = userState?.spike_events || [];
-  const activeSpike = spikeEvents.find(e => e.status === 'LIVE' || e.status === 'UPCOMING');
 
   return (
     <div className="w-full h-full flex flex-col relative text-bone">
-      {/* Header */}
-      <header className="h-[56px] flex items-center justify-between px-4 z-10 shrink-0">
-        {/* Left: XP */}
-        <div className="font-mono text-lg text-gold font-bold flex items-center gap-2 tracking-tight">
-          ◆ {formatXp(sessionXp)}
-        </div>
-
-        {/* Centre: nav icons */}
-        <PersistentNav />
-
-        {/* Right: spike bell */}
-        <button 
-          onClick={() => activeSpike && setOverlay("spike")}
-          className={`p-2 rounded-full transition-colors ${activeSpike ? 'text-forest animate-pulse bg-forest/20' : 'text-ash'}`}
-        >
-          <Bell size={20} />
-        </button>
-      </header>
+      <HeaderBar />
 
       {/* Main Perspective Container */}
       <div className="flex-1 relative flex items-stretch perspective-1000 overflow-hidden">
-        
+
         {/* Left Wall (Claimed Items) */}
         <div className="absolute left-0 top-0 bottom-0 w-1/4 bg-concrete/80 flex flex-col justify-end p-2 gap-2 transform origin-left rotate-y-[30deg] z-10 shadow-xl border-r border-ash/30">
           <div className="flex flex-col gap-2 h-full justify-end">
@@ -65,7 +46,10 @@ export function Tunnel() {
         <div className="absolute right-0 top-0 bottom-0 w-1/4 bg-concrete/80 flex flex-col justify-end p-2 gap-2 transform origin-right rotate-y-[-30deg] z-10 shadow-xl border-l border-ash/30">
           <div className="flex flex-col gap-2 h-full justify-end grayscale opacity-50">
             {[1, 2].map((i) => (
-              <div key={i} className="text-ash font-grotesk text-xs text-center border border-dashed border-ash/50 p-2 rounded">
+              <div
+                key={i}
+                className="text-ash font-grotesk text-xs text-center border border-dashed border-ash/50 p-2 rounded"
+              >
                 LOCKED
               </div>
             ))}
@@ -74,7 +58,7 @@ export function Tunnel() {
 
         {/* Center Tunnel Opening */}
         <div className="absolute inset-0 flex items-center justify-center z-0">
-          <button 
+          <button
             onClick={() => setPosition("kitroom")}
             className="w-48 h-64 border-2 border-flare/20 bg-pitch/40 shadow-[0_0_50px_rgba(26,74,46,0.3)] flex items-center justify-center group overflow-hidden relative cursor-pointer"
           >
@@ -92,7 +76,7 @@ export function Tunnel() {
 
       {/* Footer CTA */}
       <div className="h-[88px] p-4 shrink-0 flex items-center justify-center z-20">
-        <button 
+        <button
           onClick={() => setPosition("kitroom")}
           className="w-full h-14 bg-forest text-flare font-bebas text-2xl tracking-wider flex items-center justify-center rounded shadow-lg active:scale-[0.98] transition-transform"
         >

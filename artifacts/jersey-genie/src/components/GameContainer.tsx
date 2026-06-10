@@ -8,14 +8,16 @@ import { PaymentOverlay } from "../components/overlays/PaymentOverlay";
 import { JerseyDetailOverlay } from "../components/overlays/JerseyDetailOverlay";
 import { SpikePeriodOverlay } from "../components/overlays/SpikePeriodOverlay";
 import { EmailCaptureOverlay } from "../components/overlays/EmailCaptureOverlay";
+import { AuthOverlay } from "../components/overlays/AuthOverlay";
 import { AnimatePresence, motion } from "framer-motion";
 
 export function GameContainer() {
-  const { 
-    sessionId, setSessionId, 
-    setSessionXp, 
+  const {
+    sessionId,
+    setSessionId,
+    setSessionXp,
     currentPosition,
-    activeOverlay
+    activeOverlay,
   } = useAppStore();
 
   const initSession = useInitSession();
@@ -23,18 +25,21 @@ export function GameContainer() {
   initSessionRef.current = initSession;
 
   const { data: userState } = useGetUserState({
-    query: { enabled: !!sessionId } as any
+    query: { enabled: !!sessionId } as any,
   });
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
     if (!sessionId) {
-      initSessionRef.current.mutate({ data: {} }, {
-        onSuccess: (data) => {
-          setSessionId(data.session_id);
-          setSessionXp(data.xp_balance);
+      initSessionRef.current.mutate(
+        { data: {} },
+        {
+          onSuccess: (data) => {
+            setSessionId(data.session_id);
+            setSessionXp(data.xp_balance);
+          },
         }
-      });
+      );
     }
   }, [sessionId, setSessionId, setSessionXp]);
 
@@ -53,10 +58,10 @@ export function GameContainer() {
   }
 
   return (
-    <div className="h-[100dvh] w-full max-w-[390px] mx-auto bg-void relative overflow-hidden perspective-1000 flex flex-col">
+    <div className="h-[100dvh] w-full max-w-[390px] mx-auto bg-void relative overflow-hidden flex flex-col">
       <AnimatePresence mode="wait">
         {currentPosition === "tunnel" && (
-          <motion.div 
+          <motion.div
             key="tunnel"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -68,7 +73,7 @@ export function GameContainer() {
           </motion.div>
         )}
         {currentPosition === "kitroom" && (
-          <motion.div 
+          <motion.div
             key="kitroom"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -80,7 +85,7 @@ export function GameContainer() {
           </motion.div>
         )}
         {currentPosition === "locker" && (
-          <motion.div 
+          <motion.div
             key="locker"
             initial={{ opacity: 0, x: "100%" }}
             animate={{ opacity: 1, x: 0 }}
@@ -93,11 +98,13 @@ export function GameContainer() {
         )}
       </AnimatePresence>
 
+      {/* Game overlays */}
       <AnimatePresence>
         {activeOverlay === "payment" && <PaymentOverlay />}
         {activeOverlay === "jersey-detail" && <JerseyDetailOverlay />}
         {activeOverlay === "spike" && <SpikePeriodOverlay />}
         {activeOverlay === "email" && <EmailCaptureOverlay />}
+        {activeOverlay === "auth" && <AuthOverlay />}
       </AnimatePresence>
     </div>
   );
