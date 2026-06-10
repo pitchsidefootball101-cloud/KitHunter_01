@@ -1,1 +1,2 @@
 - [Jersey Genie bootstrap quirks](jersey-genie-bootstrap.md) — critical bugs found during wiring: CSS @import order, useEffect dep loop, zustand install, Tailwind v4 border-border.
+- [Jersey Genie admin auth pattern](jersey-genie-admin-auth.md) — admin key auth, VITE_ prefix requirement, restart needed after new env vars.

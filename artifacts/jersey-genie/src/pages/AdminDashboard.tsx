@@ -14,6 +14,9 @@ import {
   useTransitionPhase,
   useGetLogs,
   useGetParticipants,
+  useLookupUser,
+  useGetUserClaims,
+  useGetUserXp,
 } from "@workspace/api-client-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 
@@ -467,57 +470,64 @@ function PhaseManagement() {
 // ─── Module 6: User Tracking ──────────────────────────────────────────────────
 function UserTracking() {
   const [email, setEmail] = useState("");
-  const [userId, setUserId] = useState<string | null>(null);
-  const [userData, setUserData] = useState<any>(null);
-  const [claims, setClaims] = useState<any[]>([]);
-  const [xpData, setXpData] = useState<any>(null);
-  const [error, setError] = useState("");
+  const [searchEmail, setSearchEmail] = useState<string | undefined>(undefined);
+  const [searchUserId, setSearchUserId] = useState<string | undefined>(undefined);
 
-  const search = async () => {
-    setError("");
-    setUserData(null);
-    try {
-      const res = await fetch(`/api/admin/users?email=${encodeURIComponent(email)}`);
-      if (!res.ok) { setError("User not found"); return; }
-      const user = await res.json();
-      setUserData(user);
-      setUserId(user.id);
+  const { data: userData, isError: userError, isFetching: userFetching } = useLookupUser(
+    { email: searchEmail ?? "" },
+    { query: { enabled: !!searchEmail } as any }
+  );
 
-      const [claimsRes, xpRes] = await Promise.all([
-        fetch(`/api/admin/users/${user.id}/claims`),
-        fetch(`/api/admin/users/${user.id}/xp`),
-      ]);
-      setClaims(await claimsRes.json());
-      setXpData(await xpRes.json());
-    } catch { setError("Search failed"); }
+  const userId = (userData as any)?.id ?? searchUserId;
+
+  const { data: claims } = useGetUserClaims(
+    userId as string,
+    { query: { enabled: !!userId } as any }
+  );
+
+  const { data: xpData } = useGetUserXp(
+    userId as string,
+    { query: { enabled: !!userId } as any }
+  );
+
+  const triggerSearch = () => {
+    setSearchEmail(email.trim() || undefined);
   };
 
   return (
     <Module title="6 — USER TRACKING">
       <div className="flex gap-2 mb-4">
         <input type="text" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && search()}
+          onKeyDown={e => e.key === "Enter" && triggerSearch()}
           className="flex-1 bg-void border border-ash/30 rounded px-3 py-1.5 text-bone text-xs font-mono" />
-        <button onClick={search} className="px-3 py-1.5 bg-forest border border-flare/20 rounded text-xs font-bebas text-flare tracking-wider">SEARCH</button>
+        <button onClick={triggerSearch} className="px-3 py-1.5 bg-forest border border-flare/20 rounded text-xs font-bebas text-flare tracking-wider">
+          {userFetching ? "…" : "SEARCH"}
+        </button>
       </div>
-      {error && <p className="text-red-400 text-xs font-mono mb-3">{error}</p>}
+      {userError && <p className="text-red-400 text-xs font-mono mb-3">User not found</p>}
       {userData && (
         <div className="space-y-4">
           <div className="border border-ash/20 rounded p-3 text-xs font-grotesk">
             <div className="grid grid-cols-2 gap-2">
-              <div><span className="text-ash">Email: </span><span className="text-bone">{userData.email}</span></div>
-              <div><span className="text-ash">XP Balance: </span><span className="text-gold">◆ {xpData?.xp_balance ?? 0}</span></div>
-              <div><span className="text-ash">Claims: </span><span className="text-bone">{claims.length}</span></div>
-              <div><span className="text-ash">Created: </span><span className="text-bone">{new Date(userData.created_at).toLocaleDateString()}</span></div>
+              <div><span className="text-ash">Email: </span><span className="text-bone">{(userData as any).email}</span></div>
+              <div><span className="text-ash">XP Balance: </span><span className="text-gold">◆ {(xpData as any)?.xp_balance ?? 0}</span></div>
+              <div><span className="text-ash">Claims: </span><span className="text-bone">{(claims as any[])?.length ?? 0}</span></div>
+              <div><span className="text-ash">Created: </span><span className="text-bone">{new Date((userData as any).created_at).toLocaleDateString()}</span></div>
             </div>
           </div>
-          {claims.length > 0 && (
+          {(claims as any[])?.length > 0 && (
             <div>
               <div className="font-bebas text-bone tracking-wider text-xs mb-2">CLAIMS</div>
               <table className="w-full text-xs font-mono">
-                <thead><tr className="text-ash border-b border-ash/20"><th className="text-left py-1 pr-2">TEAM</th><th className="py-1 pr-2">PRICE</th><th className="py-1">STATUS</th></tr></thead>
+                <thead>
+                  <tr className="text-ash border-b border-ash/20">
+                    <th className="text-left py-1 pr-2">TEAM</th>
+                    <th className="py-1 pr-2">PRICE</th>
+                    <th className="py-1">STATUS</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {claims.map((c: any) => (
+                  {(claims as any[]).map((c: any) => (
                     <tr key={c.id} className="border-b border-ash/10">
                       <td className="py-1 pr-2 text-bone">{c.participant_id}</td>
                       <td className="py-1 pr-2 text-gold">R {c.price}</td>
