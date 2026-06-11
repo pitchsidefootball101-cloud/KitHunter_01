@@ -9,7 +9,11 @@ import { JerseyDetailOverlay } from "../components/overlays/JerseyDetailOverlay"
 import { SpikePeriodOverlay } from "../components/overlays/SpikePeriodOverlay";
 import { EmailCaptureOverlay } from "../components/overlays/EmailCaptureOverlay";
 import { AuthOverlay } from "../components/overlays/AuthOverlay";
+import { ComingSoonOverlay } from "../components/overlays/ComingSoonOverlay";
 import { AnimatePresence, motion } from "framer-motion";
+
+// Game unlocks when the tournament begins — opening match June 11, 2026 20:00 SAST
+const GAME_UNLOCK_TIME = new Date("2026-06-11T18:00:00Z").getTime();
 
 export function GameContainer() {
   const {
@@ -48,6 +52,8 @@ export function GameContainer() {
       setSessionXp(userState.xp_balance);
     }
   }, [userState, setSessionXp]);
+
+  const gameIsLocked = Date.now() < GAME_UNLOCK_TIME;
 
   if (!sessionId) {
     return (
@@ -105,6 +111,11 @@ export function GameContainer() {
         {activeOverlay === "spike" && <SpikePeriodOverlay />}
         {activeOverlay === "email" && <EmailCaptureOverlay />}
         {activeOverlay === "auth" && <AuthOverlay />}
+      </AnimatePresence>
+
+      {/* Coming soon — locks game until opening match */}
+      <AnimatePresence>
+        {gameIsLocked && <ComingSoonOverlay />}
       </AnimatePresence>
     </div>
   );
