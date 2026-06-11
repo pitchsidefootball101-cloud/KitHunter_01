@@ -15,6 +15,18 @@ export function KitRoom() {
 
   const [isPulling, setIsPulling] = useState(false);
 
+  const goBack = () => {
+    setCurrentSpin(null);
+    setOverlay(null);
+    setPosition("tunnel");
+  };
+
+  const goLocker = () => {
+    setCurrentSpin(null);
+    setOverlay(null);
+    setPosition("locker");
+  };
+
   const handlePull = async () => {
     if (isPulling) return;
     setIsPulling(true);
@@ -160,19 +172,13 @@ export function KitRoom() {
       {/* Footer Nav */}
       <div className="h-[72px] shrink-0 border-t border-ash/30 flex items-center justify-between px-6 z-30 bg-void">
         <button
-          onClick={() => {
-            setCurrentSpin(null);
-            setPosition("tunnel");
-          }}
+          onClick={goBack}
           className="font-bebas text-lg text-ash hover:text-flare transition-colors tracking-widest"
         >
           ← BACK
         </button>
         <button
-          onClick={() => {
-            setCurrentSpin(null);
-            setPosition("locker");
-          }}
+          onClick={goLocker}
           className="font-bebas text-lg text-gold hover:text-flare transition-colors tracking-widest"
         >
           LOCKER →

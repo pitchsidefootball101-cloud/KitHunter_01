@@ -1,18 +1,24 @@
-import { motion } from "framer-motion";
 import { useAppStore } from "../lib/store";
 import { useGetUserState } from "@workspace/api-client-react";
 import { HeaderBar } from "./HeaderBar";
 
 export function Tunnel() {
-  const { sessionId, setPosition, setOverlay, setSelectedClaimId } = useAppStore();
+  const { sessionId, setPosition, setOverlay, setSelectedClaimId, setCurrentSpin } =
+    useAppStore();
   const { data: userState } = useGetUserState({
     query: { enabled: !!sessionId } as any,
   });
 
   const claimedItems = userState?.claimed_items || [];
 
+  const goKitRoom = () => {
+    setOverlay(null);
+    setCurrentSpin(null);
+    setPosition("kitroom");
+  };
+
   return (
-    <div className="w-full h-full flex flex-col relative text-bone">
+    <div className="w-full h-full flex flex-col relative text-bone overflow-hidden">
       <HeaderBar />
 
       {/* Main Perspective Container */}
@@ -59,7 +65,7 @@ export function Tunnel() {
         {/* Center Tunnel Opening */}
         <div className="absolute inset-0 flex items-center justify-center z-0">
           <button
-            onClick={() => setPosition("kitroom")}
+            onClick={goKitRoom}
             className="w-48 h-64 border-2 border-flare/20 bg-pitch/40 shadow-[0_0_50px_rgba(26,74,46,0.3)] flex items-center justify-center group overflow-hidden relative cursor-pointer"
           >
             <div className="absolute inset-0 bg-gradient-to-t from-forest/40 to-transparent opacity-50 group-hover:opacity-100 transition-opacity duration-700" />
@@ -77,7 +83,7 @@ export function Tunnel() {
       {/* Footer CTA */}
       <div className="h-[88px] p-4 shrink-0 flex items-center justify-center z-20">
         <button
-          onClick={() => setPosition("kitroom")}
+          onClick={goKitRoom}
           className="w-full h-14 bg-forest text-flare font-bebas text-2xl tracking-wider flex items-center justify-center rounded shadow-lg active:scale-[0.98] transition-transform"
         >
           SPIN NOW →

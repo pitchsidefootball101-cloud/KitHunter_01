@@ -81,6 +81,6 @@
   }
 
   body {
-    @apply font-grotesk antialiased bg-background text-foreground overflow-hidden selection:bg-gold selection:text-void;
+    @apply font-grotesk antialiased bg-background text-foreground selection:bg-gold selection:text-void;
   }
 }

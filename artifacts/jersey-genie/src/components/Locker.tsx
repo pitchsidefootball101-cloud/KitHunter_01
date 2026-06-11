@@ -35,11 +35,16 @@ function PinShelf({
 }
 
 export function Locker() {
-  const { setPosition } = useAppStore();
+  const { setPosition, setOverlay } = useAppStore();
   const [jerseyIdx, setJerseyIdx] = useState(0);
   const locked = true;
 
   const jersey = VINTAGE_JERSEYS[jerseyIdx];
+
+  const goKitRoom = () => {
+    setOverlay(null);
+    setPosition("kitroom");
+  };
 
   return (
     <div className="w-full h-full flex flex-col bg-void text-bone relative overflow-hidden">
@@ -164,7 +169,7 @@ export function Locker() {
       {/* Footer Nav */}
       <div className="h-[56px] shrink-0 border-t border-ash/30 flex items-center px-4">
         <button
-          onClick={() => setPosition("kitroom")}
+          onClick={goKitRoom}
           className="font-bebas text-base text-ash hover:text-flare transition-colors tracking-widest"
         >
           ← BACK TO KIT ROOM
