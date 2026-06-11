@@ -11,6 +11,7 @@
   --color-pitch: #111D13;
   --color-forest: #1A4A2E;
   --color-gold: #C9A84C;
+  --color-neon: #A8E63C;
   --color-ash: #4A4A4A;
   --color-bone: #E8E4DC;
   --color-flare: #F5F0E8;
@@ -33,6 +34,8 @@
   --ash: #4A4A4A;
   --bone: #E8E4DC;
   --flare: #F5F0E8;
+
+  --neon: #A8E63C;
 
   --background: var(--void);
   --foreground: var(--bone);

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
+import { LaunchPad } from "./LaunchPadAdmin";
 import {
   useGetAdminStatus,
   useGetWeights,
@@ -682,6 +683,7 @@ function Analytics() {
 // ─── Root Dashboard ───────────────────────────────────────────────────────────
 export function AdminDashboard() {
   const authed = useAdminAuth();
+  const [activeTab, setActiveTab] = useState<"dashboard" | "launchpad">("dashboard");
 
   if (authed === null) return null;
 
@@ -689,17 +691,45 @@ export function AdminDashboard() {
     <div className="min-h-screen bg-void text-bone">
       <header className="sticky top-0 z-50 h-[56px] bg-concrete border-b border-ash/30 flex items-center justify-between px-4">
         <div className="font-bebas text-gold tracking-widest text-lg">JERSEY GENIE — ADMIN</div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setActiveTab("dashboard")}
+            className={`font-bebas text-sm tracking-widest px-3 py-1 rounded transition-colors ${
+              activeTab === "dashboard"
+                ? "bg-gold/20 text-gold border border-gold/40"
+                : "text-ash hover:text-bone border border-transparent"
+            }`}
+          >
+            DASHBOARD
+          </button>
+          <button
+            onClick={() => setActiveTab("launchpad")}
+            className={`font-bebas text-sm tracking-widest px-3 py-1 rounded transition-colors ${
+              activeTab === "launchpad"
+                ? "bg-neon/10 text-neon border border-neon/40"
+                : "text-ash hover:text-neon border border-transparent"
+            }`}
+          >
+            LAUNCH PAD
+          </button>
+        </div>
         <div className="font-mono text-ash text-xs">SYS/ADMIN</div>
       </header>
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <SystemStatus />
-        <WeightControl />
-        <XpConfig />
-        <OrderManagement />
-        <PhaseManagement />
-        <UserTracking />
-        <DebugTerminal />
-        <Analytics />
+        {activeTab === "launchpad" ? (
+          <LaunchPad />
+        ) : (
+          <>
+            <SystemStatus />
+            <WeightControl />
+            <XpConfig />
+            <OrderManagement />
+            <PhaseManagement />
+            <UserTracking />
+            <DebugTerminal />
+            <Analytics />
+          </>
+        )}
       </div>
     </div>
   );

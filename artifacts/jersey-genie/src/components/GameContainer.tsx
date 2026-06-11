@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInitSession, useGetUserState } from "@workspace/api-client-react";
 import { useAppStore } from "../lib/store";
 import { Tunnel } from "../components/Tunnel";
@@ -12,9 +12,6 @@ import { AuthOverlay } from "../components/overlays/AuthOverlay";
 import { ComingSoonOverlay } from "../components/overlays/ComingSoonOverlay";
 import { AnimatePresence, motion } from "framer-motion";
 
-// Game unlocks when the tournament begins — opening match June 11, 2026 20:00 SAST
-const GAME_UNLOCK_TIME = new Date("2026-06-11T18:00:00Z").getTime();
-
 export function GameContainer() {
   const {
     sessionId,
@@ -22,6 +19,8 @@ export function GameContainer() {
     setSessionXp,
     currentPosition,
     activeOverlay,
+    spikeEvents,
+    setSpikeEvents,
   } = useAppStore();
 
   const initSession = useInitSession();
@@ -41,19 +40,38 @@ export function GameContainer() {
           onSuccess: (data) => {
             setSessionId(data.session_id);
             setSessionXp(data.xp_balance);
+            if ((data as any).spike_events) {
+              setSpikeEvents((data as any).spike_events);
+            }
           },
         }
       );
     }
-  }, [sessionId, setSessionId, setSessionXp]);
+  }, [sessionId, setSessionId, setSessionXp, setSpikeEvents]);
 
   useEffect(() => {
     if (userState?.xp_balance !== undefined) {
       setSessionXp(userState.xp_balance);
     }
-  }, [userState, setSessionXp]);
+    if ((userState as any)?.spike_events) {
+      setSpikeEvents((userState as any).spike_events);
+    }
+  }, [userState, setSessionXp, setSpikeEvents]);
 
-  const gameIsLocked = Date.now() < GAME_UNLOCK_TIME;
+  // Derive game lock from the earliest LIVE or UPCOMING spike event's kickoff time.
+  // Game is locked until the first spike event (opening match) kickoff has passed.
+  const openingEvent = spikeEvents.find(
+    (e) => e.status === "LIVE" || e.status === "UPCOMING"
+  );
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  const gameIsLocked = openingEvent
+    ? now < new Date(openingEvent.kickoff).getTime()
+    : false;
 
   if (!sessionId) {
     return (
@@ -113,7 +131,7 @@ export function GameContainer() {
         {activeOverlay === "auth" && <AuthOverlay />}
       </AnimatePresence>
 
-      {/* Coming soon — locks game until opening match */}
+      {/* Coming soon — locks game until opening match kickoff (driven by live spike event data) */}
       <AnimatePresence>
         {gameIsLocked && <ComingSoonOverlay />}
       </AnimatePresence>

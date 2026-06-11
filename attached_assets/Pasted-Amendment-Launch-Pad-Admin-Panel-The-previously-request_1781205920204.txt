@@ -1,0 +1,128 @@
+Amendment: Launch Pad Admin Panel
+
+The previously requested Admin Dashboard updates must not replace, remove, or modify any existing admin functionality.
+
+Instead, create a temporary standalone admin module called “Launch Pad” that sits alongside the existing Admin Dashboard.
+
+Launch Pad Requirements
+
+Placement
+
+* Add a new navigation item named Launch Pad within the Admin Dashboard.
+* Existing dashboard sections, analytics, user management, tournaments, wallets, reporting, settings, and operational tools must remain unchanged.
+* Launch Pad is a temporary pre-launch command center.
+
+⸻
+
+Launch Pad Overview
+
+Display a launch readiness dashboard containing:
+
+Launch Status
+
+* Current launch status
+* Live countdown timer
+* Scheduled launch date and time
+* Lockdown status
+* Public access status
+* Authentication status
+
+Launch Progress
+
+Visual readiness indicators for:
+
+* Platform readiness
+* Tournament readiness
+* Payment readiness
+* Wallet readiness
+* Communication readiness
+* Compliance readiness
+* Infrastructure readiness
+
+⸻
+
+Pre-Launch Controls
+
+Provide admin controls to:
+
+* Enable/disable public lockdown
+* Enable/disable waiting room mode
+* Preview public launch page
+* Preview authenticated waiting room
+* Schedule launch date/time
+* Enable maintenance mode
+* Trigger launch simulation
+* Trigger launch rollback if necessary
+
+All actions must require confirmation.
+
+⸻
+
+Registration Monitoring
+
+Display live metrics:
+
+* Total registrations
+* Registrations today
+* Verified users
+* Pending verifications
+* Login activity
+* User growth trends
+
+⸻
+
+Communication Centre
+
+Allow administrators to manage:
+
+* Homepage launch messages
+* Countdown messaging
+* Launch announcements
+* Waiting-room notices
+* Scheduled launch notifications
+
+No changes should affect existing communication systems.
+
+⸻
+
+Launch Event Log
+
+Create a dedicated launch activity feed showing:
+
+* Launch Pad actions
+* Lockdown changes
+* Schedule changes
+* Manual overrides
+* Launch tests
+* Administrative launch decisions
+
+This should supplement, not replace, existing audit logs.
+
+⸻
+
+Automatic Launch Monitoring
+
+Launch Pad should display:
+
+* Time remaining
+* Expected launch actions
+* Current system state
+* Pre-launch checklist completion
+
+⸻
+
+Post-Launch
+
+After launch:
+
+* Existing admin dashboard remains unchanged.
+* Launch Pad remains available for monitoring and audit purposes.
+* Admins may archive or disable Launch Pad when no longer required.
+
+⸻
+
+Important Constraint
+
+The existing Admin Dashboard is considered production-ready and must remain intact.
+
+The Launch Pad is an additional temporary operational layer for launch management and should be implemented without disrupting existing administrative workflows, permissions, reporting, analytics, or management functions.

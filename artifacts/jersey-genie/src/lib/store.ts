@@ -10,6 +10,18 @@ export interface AuthUser {
   xp?: number;
 }
 
+export interface SpikeEvent {
+  id: string;
+  match_id: string;
+  team_a: string;
+  team_b: string;
+  kickoff: string;
+  status: "UPCOMING" | "LIVE" | "CONCLUDED";
+  narrative: string;
+  display_from: string;
+  display_until: string;
+}
+
 interface AppState {
   sessionId: string | null;
   setSessionId: (id: string | null) => void;
@@ -37,6 +49,9 @@ interface AppState {
 
   authUser: AuthUser | null;
   setAuthUser: (user: AuthUser | null) => void;
+
+  spikeEvents: SpikeEvent[];
+  setSpikeEvents: (events: SpikeEvent[]) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -64,4 +79,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   authUser: null,
   setAuthUser: (user) => set({ authUser: user }),
+
+  spikeEvents: [],
+  setSpikeEvents: (events) => set({ spikeEvents: events }),
 }));
