@@ -112,6 +112,58 @@ router.post("/register", async (req, res) => {
   }
 });
 
+router.put("/prediction", async (req, res) => {
+  try {
+    const authToken = req.headers["x-auth-token"] as string | undefined;
+    if (!authToken) return res.status(401).json({ error: "Unauthorized" });
+
+    const { claim_id } = req.body as { claim_id?: string };
+    if (!claim_id) return res.status(400).json({ error: "claim_id required" });
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, authToken));
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const [claim] = await db.select({
+      id: claimsTable.id,
+      user_id: claimsTable.user_id,
+      participant_id: claimsTable.participant_id,
+      payment_status: claimsTable.payment_status,
+      team: participantsTable.name,
+    })
+      .from(claimsTable)
+      .leftJoin(participantsTable, eq(claimsTable.participant_id, participantsTable.id))
+      .where(and(eq(claimsTable.id, claim_id), eq(claimsTable.user_id, user.id)));
+
+    if (!claim) return res.status(404).json({ error: "Claim not found" });
+    if (claim.payment_status !== "PAID") return res.status(400).json({ error: "Prediction can only be set on a PAID claim" });
+
+    await db.update(claimsTable).set({ prediction_active: false }).where(eq(claimsTable.user_id, user.id));
+    await db.update(claimsTable).set({ prediction_active: true }).where(eq(claimsTable.id, claim_id));
+    await db.update(usersTable).set({ prediction: claim.team ?? null }).where(eq(usersTable.id, user.id));
+
+    res.json({ success: true, team: claim.team, claim_id });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to set prediction" });
+  }
+});
+
+router.delete("/prediction", async (req, res) => {
+  try {
+    const authToken = req.headers["x-auth-token"] as string | undefined;
+    if (!authToken) return res.status(401).json({ error: "Unauthorized" });
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, authToken));
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    await db.update(claimsTable).set({ prediction_active: false }).where(eq(claimsTable.user_id, user.id));
+    await db.update(usersTable).set({ prediction: null }).where(eq(usersTable.id, user.id));
+
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to clear prediction" });
+  }
+});
+
 router.get("/my-claims", async (req, res) => {
   try {
     const authToken = req.headers["x-auth-token"] as string | undefined;

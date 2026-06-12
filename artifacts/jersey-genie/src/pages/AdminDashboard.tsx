@@ -20,6 +20,7 @@ import {
   useGetUserXp,
 } from "@workspace/api-client-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { getFlagUrl } from "../lib/utils";
 
 // ─── Auth Gate ─────────────────────────────────────────────────────────────────
 function useAdminAuth() {
@@ -563,6 +564,173 @@ function PhaseManagement() {
   );
 }
 
+// ─── Module 5B: Participants Panel ────────────────────────────────────────────
+const BAND_LABELS: Record<number, { label: string; color: string }> = {
+  1: { label: "BAND 1", color: "text-flare border-flare/40 bg-flare/10" },
+  2: { label: "BAND 2", color: "text-gold border-gold/40 bg-gold/10" },
+  3: { label: "BAND 3", color: "text-neon border-neon/30 bg-neon/5" },
+  4: { label: "BAND 4", color: "text-ash border-ash/30 bg-ash/10" },
+};
+
+function ParticipantsPanel() {
+  const { data: weights, refetch } = useGetWeights({ query: {} as any });
+  const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "ELIMINATED">("ALL");
+  const [bandFilter, setBandFilter] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+
+  const participants = (weights ?? []) as Array<{
+    participant_id: string;
+    name: string;
+    baseline_weight: number;
+    current_multiplier: number;
+    band: number;
+    status: "ACTIVE" | "ELIMINATED";
+  }>;
+
+  const filtered = participants.filter((p) => {
+    if (filter !== "ALL" && p.status !== filter) return false;
+    if (bandFilter !== null && p.band !== bandFilter) return false;
+    if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const activeCount = participants.filter((p) => p.status === "ACTIVE").length;
+  const eliminatedCount = participants.filter((p) => p.status === "ELIMINATED").length;
+  const byBand = [1, 2, 3, 4].map((b) => ({
+    band: b,
+    total: participants.filter((p) => p.band === b).length,
+    active: participants.filter((p) => p.band === b && p.status === "ACTIVE").length,
+  }));
+
+  return (
+    <Module title="5B — PARTICIPANTS">
+      {/* Summary row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div className="bg-concrete/40 border border-neon/20 rounded p-2">
+          <div className="font-grotesk text-ash text-[10px] uppercase tracking-wider">Active</div>
+          <div className="font-bebas text-xl text-neon tracking-wide">{activeCount}</div>
+        </div>
+        <div className="bg-concrete/40 border border-ash/20 rounded p-2">
+          <div className="font-grotesk text-ash text-[10px] uppercase tracking-wider">Eliminated</div>
+          <div className="font-bebas text-xl text-flare/70 tracking-wide">{eliminatedCount}</div>
+        </div>
+        {byBand.slice(0, 2).map((b) => (
+          <div key={b.band} className="bg-concrete/40 border border-ash/20 rounded p-2">
+            <div className="font-grotesk text-ash text-[10px] uppercase tracking-wider">{BAND_LABELS[b.band]?.label}</div>
+            <div className="font-bebas text-xl text-gold tracking-wide">{b.active}<span className="text-ash text-sm">/{b.total}</span></div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2 mb-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search team…"
+          className="flex-1 min-w-[120px] bg-void border border-ash/30 rounded px-2 py-1 text-bone text-xs font-mono placeholder:text-ash/30"
+        />
+        <div className="flex gap-1">
+          {(["ALL", "ACTIVE", "ELIMINATED"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setFilter(s)}
+              className={`font-mono text-[9px] px-2 py-1 rounded border tracking-widest transition-colors ${
+                filter === s ? "border-gold/50 text-gold bg-gold/10" : "border-ash/20 text-ash hover:text-bone"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1">
+          {[null, 1, 2, 3, 4].map((b) => (
+            <button
+              key={b ?? "all"}
+              onClick={() => setBandFilter(b)}
+              className={`font-mono text-[9px] px-2 py-1 rounded border tracking-widest transition-colors ${
+                bandFilter === b
+                  ? "border-flare/40 text-flare bg-flare/10"
+                  : "border-ash/20 text-ash hover:text-bone"
+              }`}
+            >
+              {b === null ? "ALL" : `B${b}`}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => refetch()}
+          className="font-mono text-[9px] px-2 py-1 rounded border border-ash/20 text-ash hover:text-bone tracking-widest"
+        >
+          ↻
+        </button>
+      </div>
+
+      {/* Table */}
+      {participants.length === 0 ? (
+        <div className="text-center py-8 font-mono text-xs text-ash/40">
+          No participants. Run API-Football sync to seed teams.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs font-grotesk">
+            <thead>
+              <tr className="border-b border-ash/30 text-ash text-[10px]">
+                <th className="text-left py-2 pr-3 w-8"></th>
+                <th className="text-left py-2 pr-3">TEAM</th>
+                <th className="py-2 pr-3 text-center">BAND</th>
+                <th className="py-2 pr-3 text-center">STATUS</th>
+                <th className="py-2 pr-3 text-center">BASE WT</th>
+                <th className="py-2 text-center">MULT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((p) => {
+                const flagUrl = getFlagUrl({ name: p.name, flag_asset: "" }, 40);
+                const band = BAND_LABELS[p.band] ?? BAND_LABELS[4];
+                const isElim = p.status === "ELIMINATED";
+                return (
+                  <tr
+                    key={p.participant_id}
+                    className={`border-b border-ash/10 ${isElim ? "opacity-40" : ""}`}
+                  >
+                    <td className="py-1.5 pr-2">
+                      <div className="w-7 h-5 rounded overflow-hidden bg-ash/10 flex items-center justify-center">
+                        {flagUrl ? (
+                          <img src={flagUrl} alt={p.name} className="w-full h-full object-cover"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                        ) : (
+                          <span className="text-ash/30 text-[8px]">?</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-1.5 pr-3 text-bone">{p.name}</td>
+                    <td className="py-1.5 pr-3 text-center">
+                      <span className={`font-mono text-[8px] border px-1.5 py-0.5 rounded tracking-widest ${band.color}`}>
+                        {band.label}
+                      </span>
+                    </td>
+                    <td className="py-1.5 pr-3 text-center">
+                      <span className={`font-mono text-[8px] tracking-widest ${isElim ? "text-flare/60" : "text-neon"}`}>
+                        {isElim ? "OUT" : "IN"}
+                      </span>
+                    </td>
+                    <td className="py-1.5 pr-3 text-center text-gold font-mono">{p.baseline_weight}</td>
+                    <td className="py-1.5 text-center text-flare font-mono">{p.current_multiplier}×</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="mt-2 font-mono text-[9px] text-ash/40">
+            Showing {filtered.length} of {participants.length} teams
+          </div>
+        </div>
+      )}
+    </Module>
+  );
+}
+
 // ─── Module 6: User Tracking ──────────────────────────────────────────────────
 function UserTracking() {
   const [email, setEmail] = useState("");
@@ -821,6 +989,7 @@ export function AdminDashboard() {
             <XpConfig />
             <OrderManagement />
             <PhaseManagement />
+            <ParticipantsPanel />
             <UserTracking />
             <DebugTerminal />
             <Analytics />

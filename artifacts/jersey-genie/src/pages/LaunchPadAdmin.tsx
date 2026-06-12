@@ -51,7 +51,7 @@ const DEFAULT_READINESS: ReadinessItem[] = [
   { key: "platform", label: "Platform Readiness", status: "READY", note: "App deployed, session init live" },
   { key: "tournament", label: "Tournament Readiness", status: "PENDING", note: "API-Football not yet connected" },
   { key: "payment", label: "Payment Readiness", status: "PENDING", note: "Peach, Yoco, Stripe, PayFast — keys not set" },
-  { key: "wallet", label: "Wallet Readiness", status: "PENDING", note: "Supabase auth not connected" },
+  { key: "wallet", label: "Wallet Readiness", status: "READY", note: "DB-backed auth active — register/login live" },
   { key: "comms", label: "Communication Readiness", status: "PENDING", note: "Email provider not configured" },
   { key: "compliance", label: "Compliance Readiness", status: "PENDING", note: "T&Cs v1.2 — awaiting legal sign-off" },
   { key: "infra", label: "Infrastructure Readiness", status: "READY", note: "DB live, API healthy, sessions active" },
@@ -545,7 +545,7 @@ function RegistrationMonitoring() {
         </div>
       </div>
       <p className="font-mono text-ash/30 text-[10px] mt-3">
-        Full user registration data connects when Supabase auth is live (Stage 2).
+        User registration data is DB-backed and live. Email lookup and XP tracking active.
       </p>
     </LPModule>
   );

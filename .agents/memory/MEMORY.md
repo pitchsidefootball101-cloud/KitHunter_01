@@ -2,3 +2,4 @@
 - [Jersey Genie admin auth pattern](jersey-genie-admin-auth.md) — admin key auth, VITE_ prefix requirement, restart needed after new env vars.
 - [Jersey Genie Stage 3 API wiring](jersey-genie-stage3.md) — auth routes, multiplier logic, Google Sheets infra, flagcdn, payment portal, API connections panel — all wired in Stage 3.
 - [Kit Hunter Checkpoint B](kit-hunter-checkpoint-b.md) — brand rename complete (Jersey Genie→Kit Hunter, LDF→PitchSide), Locker Room built, /api/user/my-claims endpoint added.
+- [Kit Hunter Checkpoint C](kit-hunter-checkpoint-c.md) — prediction flow (PUT/DELETE /api/user/prediction), Locker Room prediction UI, Admin Participants Panel (Module 5B), LaunchPadAdmin stale refs fixed.
