@@ -7,6 +7,7 @@ export const userChannelEnum = pgEnum("user_channel", ["GENERAL", "ADMIN"]);
 export const usersTable = pgTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
+  password_hash: text("password_hash"),
   channel: userChannelEnum("channel").notNull().default("GENERAL"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   xp_balance: integer("xp_balance").notNull().default(0),

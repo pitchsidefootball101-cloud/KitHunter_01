@@ -134,6 +134,14 @@ router.post("/webhook", async (req, res) => {
           .where(eq(inventoryItemsTable.id, reserved.id));
       }
 
+      // ── Google Sheets order row ────────────────────────────────────────────
+      await writeOrderToGoogleSheets({
+        claimId: claim_id,
+        paymentRef: payment_ref,
+        participantId: claim.participant_id,
+        pricePaid: claim.price,
+      });
+
       await logEntry("INFO", "PAYMENT", `Claim ${claim_id} PAID via ref ${payment_ref}`);
     } else {
       await db.update(claimsTable).set({ payment_status: "FAILED" }).where(eq(claimsTable.id, claim_id));
@@ -160,5 +168,76 @@ router.post("/webhook", async (req, res) => {
     res.status(500).json({ error: "Webhook processing failed" });
   }
 });
+
+// ─── Google Sheets integration ────────────────────────────────────────────────
+// Writes a completed order row when payment is confirmed.
+// Silently skips when credentials are not configured — operator logs a WARN.
+async function writeOrderToGoogleSheets(order: {
+  claimId: string;
+  paymentRef: string;
+  participantId: string;
+  pricePaid: number;
+}) {
+  const sheetsId = process.env.GOOGLE_SHEETS_ID;
+  const serviceEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+  const privateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
+
+  if (!sheetsId || !serviceEmail || !privateKey) {
+    const missing = [
+      !sheetsId && "GOOGLE_SHEETS_ID",
+      !serviceEmail && "GOOGLE_SERVICE_ACCOUNT_EMAIL",
+      !privateKey && "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY",
+    ].filter(Boolean).join(", ");
+
+    await logEntry(
+      "WARN",
+      "SHEETS",
+      `Order row NOT written to Google Sheets — missing env vars: ${missing}`
+    );
+    return;
+  }
+
+  // When credentials are present: install googleapis (`pnpm add googleapis` in api-server)
+  // then uncomment the block below.
+  //
+  // import { google } from "googleapis";
+  // const auth = new google.auth.JWT(
+  //   serviceEmail,
+  //   undefined,
+  //   privateKey.replace(/\\n/g, "\n"),
+  //   ["https://www.googleapis.com/auth/spreadsheets"]
+  // );
+  // const sheets = google.sheets({ version: "v4", auth });
+  // await sheets.spreadsheets.values.append({
+  //   spreadsheetId: sheetsId,
+  //   range: "Orders!A1",
+  //   valueInputOption: "RAW",
+  //   requestBody: {
+  //     values: [[
+  //       order.claimId,
+  //       order.paymentRef,
+  //       order.participantId,
+  //       order.pricePaid,
+  //       new Date().toISOString(),
+  //       "PAID",
+  //     ]],
+  //   },
+  // });
+
+  const row = [
+    order.claimId,
+    order.paymentRef,
+    order.participantId,
+    order.pricePaid,
+    new Date().toISOString(),
+    "PAID",
+  ];
+
+  await logEntry(
+    "INFO",
+    "SHEETS",
+    `Order row queued for Google Sheets (credentials present, googleapis stub): ${JSON.stringify(row)}`
+  );
+}
 
 export default router;

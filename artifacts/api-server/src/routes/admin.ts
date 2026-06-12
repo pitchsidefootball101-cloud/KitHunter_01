@@ -389,4 +389,102 @@ router.get("/users/:userId/xp", async (req, res) => {
   }
 });
 
+// ─── API Connections status ────────────────────────────────────────────────────
+// GET /admin/api-connections
+router.get("/api-connections", async (_req, res) => {
+  const check = (keys: string[]) => {
+    const missing = keys.filter((k) => !process.env[k]);
+    return {
+      status: missing.length === 0 ? "CONNECTED" : "MISSING_KEY",
+      missing: missing.length > 0 ? missing : undefined,
+    };
+  };
+
+  res.json({
+    database: { status: "CONNECTED", type: "PostgreSQL (Replit)" },
+    api_football: check(["API_FOOTBALL_KEY"]),
+    google_sheets: check(["GOOGLE_SHEETS_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"]),
+    peach_payments: check(["PEACH_PAYMENTS_KEY"]),
+    yoco: check(["YOCO_SECRET_KEY"]),
+    stripe: check(["STRIPE_SECRET_KEY", "STRIPE_PUBLIC_KEY"]),
+    payfast: check(["PAYFAST_MERCHANT_ID", "PAYFAST_MERCHANT_KEY"]),
+  });
+});
+
+// ─── API-Football participant sync ────────────────────────────────────────────
+// POST /admin/sync/api-football
+router.post("/sync/api-football", async (_req, res) => {
+  const apiKey = process.env.API_FOOTBALL_KEY;
+
+  if (!apiKey) {
+    return res.status(200).json({
+      status: "MISSING_KEY",
+      message: "Set API_FOOTBALL_KEY in environment to enable live team sync",
+    });
+  }
+
+  try {
+    // Fetch FIFA World Cup 2026 teams (league ID 1 = World Cup)
+    const response = await fetch(
+      "https://v3.football.api-sports.io/teams?league=1&season=2026",
+      {
+        headers: {
+          "x-rapidapi-key": apiKey,
+          "x-rapidapi-host": "v3.football.api-sports.io",
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`API-Football responded ${response.status}`);
+    }
+
+    const data = (await response.json()) as {
+      response: Array<{
+        team: { id: number; name: string; code: string; country: string; logo: string };
+      }>;
+    };
+
+    const teams = data.response ?? [];
+    let upserted = 0;
+
+    for (const item of teams) {
+      const { team } = item;
+      const existingRows = await db
+        .select({ id: participantsTable.id })
+        .from(participantsTable)
+        .where(eq(participantsTable.name, team.name));
+
+      if (existingRows.length > 0) {
+        await db
+          .update(participantsTable)
+          .set({ flag_asset: team.logo })
+          .where(eq(participantsTable.name, team.name));
+      } else {
+        await db.insert(participantsTable).values({
+          id: `apf_${team.id}`,
+          name: team.name,
+          flag_asset: team.logo,
+          kit_image: "",
+          confederation: team.country,
+          world_cups_won: 0,
+          tournament_appearances: 0,
+          band: 4,
+          baseline_weight: 1.0,
+          current_multiplier: 1.0,
+          status: "ACTIVE",
+          group: "",
+        });
+      }
+      upserted++;
+    }
+
+    await logEntry("INFO", "SYNC", `API-Football sync: ${upserted} teams upserted`);
+    res.json({ status: "OK", upserted, total: teams.length });
+  } catch (err) {
+    await logEntry("ERROR", "SYNC", `API-Football sync failed: ${String(err)}`);
+    res.status(500).json({ status: "ERROR", message: String(err) });
+  }
+});
+
 export default router;

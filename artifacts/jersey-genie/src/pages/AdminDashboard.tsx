@@ -80,6 +80,101 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+// ─── Module 0: API Connections ────────────────────────────────────────────────
+type ConnStatus = { status: "CONNECTED" | "MISSING_KEY"; missing?: string[]; type?: string };
+type ApiConnections = {
+  database: ConnStatus;
+  api_football: ConnStatus;
+  google_sheets: ConnStatus;
+  peach_payments: ConnStatus;
+  yoco: ConnStatus;
+  stripe: ConnStatus;
+  payfast: ConnStatus;
+};
+
+function ConnRow({ label, conn }: { label: string; conn: ConnStatus }) {
+  const ok = conn.status === "CONNECTED";
+  return (
+    <div className="flex items-start justify-between py-2 border-b border-ash/15 last:border-0 gap-3">
+      <span className="font-grotesk text-xs text-bone min-w-[130px]">{label}</span>
+      <div className="flex-1 flex flex-col items-end gap-1">
+        <span className={`font-mono text-[11px] px-2 py-0.5 rounded ${ok ? "bg-green-900/50 text-green-300" : "bg-red-900/30 text-red-400"}`}>
+          {ok ? "● CONNECTED" : "○ MISSING KEY"}
+        </span>
+        {conn.missing && (
+          <div className="text-right">
+            {conn.missing.map((k) => (
+              <span key={k} className="block font-mono text-[9px] text-ash/60">{k}</span>
+            ))}
+          </div>
+        )}
+        {conn.type && <span className="font-mono text-[9px] text-ash/60">{conn.type}</span>}
+      </div>
+    </div>
+  );
+}
+
+function ApiConnectionsModule() {
+  const [data, setData] = useState<ApiConnections | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncResult, setSyncResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/api-connections")
+      .then((r) => r.json())
+      .then((d) => setData(d))
+      .catch(() => setData(null));
+  }, []);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncResult(null);
+    try {
+      const r = await fetch("/api/admin/sync/api-football", { method: "POST" });
+      const d = await r.json();
+      if (d.status === "MISSING_KEY") {
+        setSyncResult("Set API_FOOTBALL_KEY to enable sync");
+      } else if (d.status === "OK") {
+        setSyncResult(`✓ ${d.upserted} teams synced`);
+      } else {
+        setSyncResult(d.message || "Sync failed");
+      }
+    } catch {
+      setSyncResult("Network error");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <Module title="0 — API CONNECTIONS">
+      {!data ? (
+        <p className="font-mono text-xs text-ash animate-pulse">Checking connections…</p>
+      ) : (
+        <div className="mb-4">
+          <ConnRow label="Database" conn={data.database} />
+          <ConnRow label="API-Football" conn={data.api_football} />
+          <ConnRow label="Google Sheets" conn={data.google_sheets} />
+          <ConnRow label="Peach Payments" conn={data.peach_payments} />
+          <ConnRow label="Yoco" conn={data.yoco} />
+          <ConnRow label="Stripe" conn={data.stripe} />
+          <ConnRow label="PayFast" conn={data.payfast} />
+        </div>
+      )}
+      <div className="flex items-center gap-3 mt-3">
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="px-4 py-1.5 bg-forest border border-flare/20 text-flare font-bebas tracking-widest text-sm rounded disabled:opacity-50 transition-opacity"
+        >
+          {syncing ? "SYNCING…" : "SYNC API-FOOTBALL"}
+        </button>
+        {syncResult && <span className="font-mono text-xs text-ash">{syncResult}</span>}
+      </div>
+    </Module>
+  );
+}
+
 // ─── Module 1: System Status ──────────────────────────────────────────────────
 function SystemStatus() {
   const { data: status } = useGetAdminStatus({ query: { refetchInterval: 10000 } as any });
@@ -720,6 +815,7 @@ export function AdminDashboard() {
           <LaunchPad />
         ) : (
           <>
+            <ApiConnectionsModule />
             <SystemStatus />
             <WeightControl />
             <XpConfig />

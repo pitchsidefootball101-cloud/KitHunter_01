@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useAppStore } from "../../lib/store";
 import { useGetClaim } from "@workspace/api-client-react";
+import { getFlagUrl } from "../../lib/utils";
 
 export function JerseyDetailOverlay() {
   const { setOverlay, selectedClaimId } = useAppStore();
@@ -35,8 +36,8 @@ export function JerseyDetailOverlay() {
         ) : (
           <div className="flex-1 flex flex-col items-center bg-concrete/50 border border-ash/30 rounded-xl p-6 overflow-y-auto">
             <img 
-              src={claimDetail.participant.flag_asset || "https://placehold.co/200x200/1C1C1C/E8E4DC"} 
-              alt="Flag" 
+              src={getFlagUrl(claimDetail.participant, 160)}
+              alt={`${claimDetail.participant.name} flag`}
               className="w-32 h-32 rounded-full border-4 border-gold/30 mb-6 object-cover"
             />
             <h2 className="font-bebas text-5xl text-flare mb-2 text-center">{claimDetail.participant.name}</h2>

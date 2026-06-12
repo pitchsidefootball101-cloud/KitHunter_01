@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import { db, spinEventsTable, sessionsTable, priceBandsTable, tournamentStateTable, participantsTable } from "@workspace/db";
+import { db, spinEventsTable, sessionsTable, tournamentStateTable, participantsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { CreateSpinBody, UpdateSpinBody, UpdateSpinParams } from "@workspace/api-zod";
-import { getActiveParticipants, weightedRandom, selectPriceBand, calculatePrice } from "../lib/spin-engine.js";
+import { getActiveParticipants, weightedRandom, calculatePrice } from "../lib/spin-engine.js";
 import { logEntry } from "../lib/log.js";
 
 const router = Router();
@@ -23,12 +23,22 @@ router.post("/", async (req, res) => {
     const selected = weightedRandom(participants);
     if (!selected) return res.status(503).json({ error: "Spin engine error" });
 
-    const priceBands = await db.select().from(priceBandsTable).where(eq(priceBandsTable.active, true));
-    const band = selectPriceBand(priceBands);
-    const price = calculatePrice(band, selected.current_multiplier);
-
     const [tournamentState] = await db.select().from(tournamentStateTable).where(eq(tournamentStateTable.id, 1));
     const phase = tournamentState?.current_phase ?? "PRE_TOURNAMENT";
+
+    // Phase multiplier — increases as tournament progresses
+    const phaseMultipliers: Record<string, number> = {
+      PRE_TOURNAMENT: 1.0,
+      GROUP_STAGE: 1.05,
+      ROUND_OF_32: 1.1,
+      ROUND_OF_16: 1.2,
+      QUARTER_FINALS: 1.35,
+      SEMI_FINALS: 1.5,
+      FINAL: 2.0,
+      CONCLUDED: 1.0,
+    };
+    const phaseMultiplier = phaseMultipliers[phase] ?? 1.0;
+    const price = calculatePrice(selected.band, phaseMultiplier);
 
     const spinId = randomUUID();
     await db.insert(spinEventsTable).values({

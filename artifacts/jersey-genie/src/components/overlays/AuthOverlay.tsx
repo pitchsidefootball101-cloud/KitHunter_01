@@ -128,13 +128,30 @@ function LoginForm({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    // Mock success for general users until Supabase connected:
-    // supabase.auth.signInWithPassword({ email, password })
-    await new Promise((r) => setTimeout(r, 600));
-    setAuthUser({ email, role: "general", xp: sessionXp });
-    setSuccess("Welcome back.");
-    setTimeout(() => onClose(), 900);
-    setSubmitting(false);
+    // General user login — calls real API
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.toLowerCase().trim(), password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setErrors({ password: data.error || "Login failed" });
+        return;
+      }
+
+      localStorage.setItem("jg_auth_token", data.token);
+      setAuthUser({ email: data.email, role: "general", xp: data.xp_balance ?? sessionXp });
+      setSuccess("Welcome back.");
+      setTimeout(() => onClose(), 900);
+    } catch {
+      setErrors({ email: "Network error — please try again" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -176,7 +193,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
 
 // ─── Register form ────────────────────────────────────────────────────────────
 function RegisterForm({ onClose }: { onClose: () => void }) {
-  const { setAuthUser, sessionXp } = useAppStore();
+  const { setAuthUser, sessionXp, sessionId } = useAppStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -200,13 +217,41 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
     }
 
     setSubmitting(true);
-    // Mock success until Supabase connected:
-    // supabase.auth.signUp({ email, password, options: { data: { role: 'general' } } })
-    await new Promise((r) => setTimeout(r, 600));
-    setAuthUser({ email, role: "general", xp: sessionXp });
-    setSuccess("Account created. Welcome.");
-    setTimeout(() => onClose(), 900);
-    setSubmitting(false);
+
+    // General user registration — calls real API; migrates session XP
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.toLowerCase().trim(),
+          password,
+          session_id: sessionId,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errs: Record<string, string> = {};
+        if (data.error?.toLowerCase().includes("email already")) {
+          errs.email = data.error;
+        } else {
+          errs.password = data.error || "Registration failed";
+        }
+        setErrors(errs);
+        return;
+      }
+
+      localStorage.setItem("jg_auth_token", data.token);
+      setAuthUser({ email: data.email, role: "general", xp: data.xp_balance ?? sessionXp });
+      setSuccess("Account created. Welcome.");
+      setTimeout(() => onClose(), 900);
+    } catch {
+      setErrors({ email: "Network error — please try again" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -245,6 +290,9 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
       >
         {submitting ? "…" : "CREATE ACCOUNT"}
       </button>
+      <p className="text-ash text-[10px] font-grotesk mt-2 text-center">
+        Your session XP will carry over to your new account
+      </p>
     </form>
   );
 }
@@ -256,6 +304,7 @@ function LoggedInPanel({ onClose }: { onClose: () => void }) {
   const adminKey = import.meta.env.VITE_ADMIN_KEY;
 
   const handleLogout = () => {
+    localStorage.removeItem("jg_auth_token");
     setAuthUser(null);
     onClose();
   };

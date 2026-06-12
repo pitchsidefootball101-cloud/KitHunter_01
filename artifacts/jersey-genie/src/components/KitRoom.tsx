@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "../lib/store";
 import { useCreateSpin, useUpdateSpin, useInitiateClaim } from "@workspace/api-client-react";
-import { formatMoney } from "../lib/utils";
+import { formatMoney, getFlagUrl } from "../lib/utils";
 import { HeaderBar } from "./HeaderBar";
 
 export function KitRoom() {
@@ -130,11 +130,8 @@ export function KitRoom() {
             <div className="flex-1 flex flex-col items-center text-center">
               <div className="w-24 h-24 mb-4 rounded-full overflow-hidden border-2 border-ash/50">
                 <img
-                  src={
-                    currentSpin.participant.flag_asset ||
-                    "https://placehold.co/100x100/1C1C1C/E8E4DC?text=FLAG"
-                  }
-                  alt="Flag"
+                  src={getFlagUrl(currentSpin.participant, 80)}
+                  alt={`${currentSpin.participant.name} flag`}
                   className="w-full h-full object-cover"
                 />
               </div>
