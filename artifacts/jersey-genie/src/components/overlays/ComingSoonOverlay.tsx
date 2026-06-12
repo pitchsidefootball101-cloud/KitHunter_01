@@ -137,7 +137,7 @@ export function ComingSoonOverlay() {
           </button>
         </div>
         <div className="w-[80px] flex justify-end">
-          <div className="font-mono text-neon/40 text-[9px] tracking-widest">LDF</div>
+          <img src="/brand/ps-wordmark.svg" alt="PitchSide" className="h-3 opacity-30" style={{ filter: "brightness(0) invert(1)" }} />
         </div>
       </div>
 

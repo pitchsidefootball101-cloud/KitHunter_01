@@ -785,7 +785,7 @@ export function AdminDashboard() {
   return (
     <div className="min-h-screen bg-void text-bone">
       <header className="sticky top-0 z-50 h-[56px] bg-concrete border-b border-ash/30 flex items-center justify-between px-4">
-        <div className="font-bebas text-gold tracking-widest text-lg">JERSEY GENIE — ADMIN</div>
+        <div className="font-bebas text-gold tracking-widest text-lg">KIT HUNTER — ADMIN</div>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setActiveTab("dashboard")}

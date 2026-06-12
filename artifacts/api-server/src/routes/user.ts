@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import { db, usersTable, claimsTable, sessionsTable, spikeEventsTable, tournamentStateTable, xpTransactionsTable } from "@workspace/db";
+import { db, usersTable, claimsTable, sessionsTable, spikeEventsTable, tournamentStateTable, xpTransactionsTable, participantsTable } from "@workspace/db";
 import { eq, and, lte, gte } from "drizzle-orm";
 import { RegisterUserBody } from "@workspace/api-zod";
 
@@ -109,6 +109,39 @@ router.post("/register", async (req, res) => {
     res.json({ user_id: userId, xp_balance: sessionXp });
   } catch (err) {
     res.status(500).json({ error: "Registration failed" });
+  }
+});
+
+router.get("/my-claims", async (req, res) => {
+  try {
+    const authToken = req.headers["x-auth-token"] as string | undefined;
+    if (!authToken) return res.status(401).json({ error: "Unauthorized" });
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, authToken));
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const claims = await db
+      .select({
+        id: claimsTable.id,
+        participant_id: claimsTable.participant_id,
+        price: claimsTable.price,
+        payment_status: claimsTable.payment_status,
+        prediction_active: claimsTable.prediction_active,
+        refund_eligible: claimsTable.refund_eligible,
+        refund_issued: claimsTable.refund_issued,
+        created_at: claimsTable.created_at,
+        fulfilled: claimsTable.fulfilled,
+        team: participantsTable.name,
+        flag_asset: participantsTable.flag_asset,
+      })
+      .from(claimsTable)
+      .leftJoin(participantsTable, eq(claimsTable.participant_id, participantsTable.id))
+      .where(eq(claimsTable.user_id, user.id))
+      .orderBy(claimsTable.created_at);
+
+    res.json(claims);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get claims" });
   }
 });
 

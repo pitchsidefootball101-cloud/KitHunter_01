@@ -299,7 +299,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
 
 // ─── Logged-in state ──────────────────────────────────────────────────────────
 function LoggedInPanel({ onClose }: { onClose: () => void }) {
-  const { authUser, setAuthUser, sessionXp } = useAppStore();
+  const { authUser, setAuthUser, sessionXp, setPosition } = useAppStore();
   const [, navigate] = useLocation();
   const adminKey = import.meta.env.VITE_ADMIN_KEY;
 
@@ -354,6 +354,15 @@ function LoggedInPanel({ onClose }: { onClose: () => void }) {
           <span className="font-grotesk text-ash text-xs">XP</span>
         </div>
       </div>
+      <button
+        onClick={() => {
+          onClose();
+          setPosition("locker");
+        }}
+        className="w-full h-11 bg-forest/20 border border-forest/40 text-forest font-bebas text-lg tracking-widest rounded hover:bg-forest/30 transition-colors"
+      >
+        MY KITS — LOCKER ROOM
+      </button>
       <button
         onClick={handleLogout}
         className="w-full h-11 border border-ash/30 text-ash font-bebas text-lg tracking-widest rounded hover:border-ash/60 transition-colors"

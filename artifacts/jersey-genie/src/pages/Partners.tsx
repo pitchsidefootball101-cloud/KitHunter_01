@@ -47,7 +47,7 @@ export function Partners() {
       <main className="max-w-2xl mx-auto px-5 py-10">
         <div className="mb-8">
           <p className="font-grotesk text-bone/70 text-sm leading-relaxed">
-            Jersey Genie is built on a supply chain of licensed partners. Here's how it works.
+            Kit Hunter is built on a supply chain of licensed partners. Here's how it works.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export function Partners() {
               <span className="text-gold font-bebas text-sm">→</span>
             </div>
             <FlowNode
-              label="JERSEY GENIE"
+              label="KIT HUNTER"
               description="Order processing and fulfillment coordination"
             />
             <div className="shrink-0 flex flex-col items-center gap-1">
@@ -105,7 +105,7 @@ export function Partners() {
               <span className="text-gold font-bebas text-2xl">↓</span>
             </div>
             <FlowNode
-              label="JERSEY GENIE"
+              label="KIT HUNTER"
               description="Order processing and fulfillment coordination"
             />
             <div className="flex justify-center">

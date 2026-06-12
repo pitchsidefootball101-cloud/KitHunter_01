@@ -50,8 +50,8 @@ channel = "stable-25_05"
 
 [userenv.shared]
 ADMIN_KEY = "jg-admin-2026"
-ADMIN_EMAIL = "admin@jerseygenie.co.za"
+ADMIN_EMAIL = "pitchsidefootball101@gmail.com"
 ADMIN_PASSWORD = "Changeme@2026!"
 VITE_ADMIN_KEY = "jg-admin-2026"
-VITE_ADMIN_EMAIL = "admin@jerseygenie.co.za"
+VITE_ADMIN_EMAIL = "pitchsidefootball101@gmail.com"
 VITE_ADMIN_PASSWORD = "Changeme@2026!"
